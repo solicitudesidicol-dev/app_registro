@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify, render_template
 from sheets_service import get_sheet
 from datetime import datetime
+import os
 
 app = Flask(__name__)
 SHEET_NAME = "Encuestas"  # Cambia por el nombre exacto de tu Google Sheet
@@ -102,4 +103,4 @@ def eliminar_respuesta(id):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
