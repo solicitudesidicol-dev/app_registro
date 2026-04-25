@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sistema de Laboratorio</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f0eeea;
+  --surface:#ffffff;
+  --surface2:#f7f6f3;
+  --border:#dddbd4;
+  --border2:#c9c7bf;
+  --text:#1c1b18;
+  --text2:#5c5a54;
+  --text3:#9b9890;
+  --accent:#1a56a0;
+  --accent-h:#134080;
+  --accent-light:#e8f0fb;
+  --danger:#c0392b;
+  --danger-light:#fdf0ee;
+  --success:#1a7a4a;
+  --warn:#b45309;
+  --warn-light:#fef3c7;
+  --radius:8px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.12);
+}
+
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* ── NAVBAR ─────────────────────────────────────────────── */
+nav{background:var(--text);color:#fff;display:flex;align-items:center;padding:0 1.5rem;height:52px;gap:0;border-bottom:3px solid var(--accent)}
+.nav-brand{font-weight:600;font-size:15px;letter-spacing:.04em;margin-right:2rem;color:#fff;opacity:.9}
+.nav-item{padding:0 1.1rem;height:52px;display:flex;align-items:center;font-size:13px;font-weight:500;cursor:pointer;color:rgba(255,255,255,.6);border-bottom:3px solid transparent;margin-bottom:-3px;transition:all .15s;white-space:nowrap}
+.nav-item:hover{color:rgba(255,255,255,.9)}
+.nav-item.active{color:#fff;border-bottom-color:var(--accent);background:rgba(255,255,255,.05)}
+
+/* ── MAIN LAYOUT ─────────────────────────────────────────── */
+.page{display:none;padding:1.25rem;gap:1rem;height:calc(100vh - 52px);overflow:hidden}
+.page.active{display:flex}
+
+/* Coming soon */
+.coming-soon{display:none;flex-direction:column;align-items:center;justify-content:center;height:calc(100vh - 52px);gap:.75rem;color:var(--text3)}
+.coming-soon.active{display:flex}
+.coming-soon span{font-size:2.5rem}
+.coming-soon h2{font-size:1.1rem;font-weight:500;color:var(--text2)}
+.coming-soon p{font-size:13px}
+
+/* ── PANELS ──────────────────────────────────────────────── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow);transition:flex .35s cubic-bezier(.4,0,.2,1),opacity .25s}
+.panel.collapsed{flex:0 0 220px}
+.panel.expanded{flex:1}
+.panel.hidden{flex:0 0 0;opacity:0;pointer-events:none;overflow:hidden;border:none}
+
+.panel-header{padding:.75rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--surface2);flex-shrink:0}
+.panel-title{font-weight:600;font-size:13px;letter-spacing:.03em;color:var(--text)}
+.panel-badge{background:var(--accent-light);color:var(--accent);font-size:11px;font-weight:500;padding:2px 7px;border-radius:20px;font-family:'IBM Plex Mono',monospace}
+
+/* ── SEARCH BAR ──────────────────────────────────────────── */
+.search-bar{display:flex;gap:.5rem;padding:.6rem .75rem;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.search-bar input{flex:1;border:1px solid var(--border);border-radius:5px;padding:.35rem .6rem;font-family:inherit;font-size:13px;background:var(--surface2);color:var(--text);outline:none}
+.search-bar input:focus{border-color:var(--accent);background:#fff}
+.search-bar select{border:1px solid var(--border);border-radius:5px;padding:.35rem .5rem;font-family:inherit;font-size:12px;background:var(--surface2);color:var(--text2);outline:none;cursor:pointer}
+.search-bar select:focus{border-color:var(--accent)}
+
+/* ── TABLE ───────────────────────────────────────────────── */
+.table-wrap{overflow:auto;flex:1}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:var(--surface2);padding:.5rem .75rem;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);border-bottom:1.5px solid var(--border);white-space:nowrap;z-index:1}
+td{padding:.5rem .75rem;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr.clickable:hover td{background:var(--accent-light);cursor:pointer}
+tr.selected td{background:var(--accent-light)!important;color:var(--accent)}
+tr.row-selected td{background:#eef5ff}
+
+/* Collapsed table — solo muestra col destacada */
+.col-highlight{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:var(--accent)}
+
+/* ── TOOLBAR (sección 3) ─────────────────────────────────── */
+.toolbar{display:flex;align-items:center;gap:.5rem;padding:.6rem .75rem;border-bottom:1px solid var(--border);background:var(--surface2);flex-wrap:wrap;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .8rem;border-radius:5px;border:1.5px solid var(--border);background:var(--surface);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;color:var(--text2);transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-h);border-color:var(--accent-h)}
+.btn-sm{padding:.28rem .6rem;font-size:11px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.estado-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:5px;padding:.38rem .7rem;font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;color:var(--text2)}
+.estado-btn:hover{border-color:var(--warn);color:var(--warn)}
+
+/* ── ESTADO BADGES ───────────────────────────────────────── */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-ingenieria{background:#e8f0fb;color:#1a56a0}
+.badge-cuarteo{background:#fef9c3;color:#854d0e}
+.badge-laboratorio{background:#f0fdf4;color:#166534}
+.badge-informes{background:#f5f3ff;color:#5b21b6}
+.badge-terminado{background:#dcfce7;color:#14532d}
+.badge-cancelado{background:#fee2e2;color:#7f1d1d}
+
+/* ── CHECKBOX ────────────────────────────────────────────── */
+input[type=checkbox]{width:14px;height:14px;accent-color:var(--accent);cursor:pointer}
+
+/* ── MODAL ───────────────────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:10px;padding:1.5rem;width:min(500px,94vw);box-shadow:var(--shadow-lg);transform:translateY(12px);transition:transform .2s}
+.overlay.open .modal{transform:translateY(0)}
+.modal-title{font-size:14px;font-weight:600;margin-bottom:1.25rem;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+.form-row{margin-bottom:.9rem}
+.form-row label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:.35rem}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:.45rem .65rem;border:1.5px solid var(--border);border-radius:5px;font-family:inherit;font-size:13px;background:var(--surface2);color:var(--text);outline:none;transition:border-color .15s}
+.form-row input:focus,.form-row select:focus{border-color:var(--accent);background:#fff}
+.form-row input[readonly]{background:var(--surface2);color:var(--text3);cursor:not-allowed}
+.form-row input[type=number]{-moz-appearance:textfield}
+.modal-footer{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1.25rem;padding-top:.75rem;border-top:1px solid var(--border)}
+
+/* Autocomplete dropdown */
+.autocomplete-wrap{position:relative}
+.ac-dropdown{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1.5px solid var(--accent);border-top:none;border-radius:0 0 5px 5px;max-height:180px;overflow-y:auto;z-index:300;box-shadow:var(--shadow-lg)}
+.ac-item{padding:.45rem .65rem;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover{background:var(--accent-light);color:var(--accent)}
+.ac-item small{color:var(--text3);font-size:11px;display:block;margin-top:1px}
+
+/* ── ESTADO DROPDOWN ─────────────────────────────────────── */
+.estado-dropdown{position:relative;display:inline-block}
+.estado-menu{position:absolute;top:100%;left:0;background:var(--surface);border:1.5px solid var(--border);border-radius:6px;box-shadow:var(--shadow-lg);z-index:100;min-width:150px;display:none}
+.estado-menu.open{display:block}
+.estado-opt{padding:.45rem .8rem;font-size:12px;cursor:pointer;border-bottom:1px solid var(--border)}
+.estado-opt:last-child{border-bottom:none}
+.estado-opt:hover{background:var(--accent-light);color:var(--accent)}
+
+/* ── EMPTY / LOADING ─────────────────────────────────────── */
+.empty{text-align:center;padding:2rem;color:var(--text3);font-size:13px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:.4rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TOAST ───────────────────────────────────────────────── */
+#toast{position:fixed;bottom:1.25rem;right:1.25rem;padding:.6rem 1rem;border-radius:6px;background:var(--text);color:#fff;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:999;max-width:320px}
+#toast.show{opacity:1}
+#toast.ok{background:var(--success)}
+#toast.err{background:var(--danger)}
+</style>
+</head>
+<body>
+
+<!-- ── NAVBAR ──────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-brand">LAB SYSTEM</div>
+  <div class="nav-item active" onclick="setPage('dipag')">DIPAG</div>
+  <div class="nav-item" onclick="setPage('dicop')">DICOP Destructivo</div>
+  <div class="nav-item" onclick="setPage('dicam')">DICAM</div>
+</nav>
+
+<!-- ── PÁGINAS ─────────────────────────────────────────────── -->
+
+<!-- DIPAG -->
+<div id="page-dipag" class="page active">
+
+  <!-- SECCIÓN 1: GUIAS -->
+  <div id="panel-guias" class="panel expanded">
+    <div class="panel-header">
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <span class="panel-title">Guías</span>
+        <span class="panel-badge" id="badge-guias">—</span>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input id="search-guias" placeholder="Buscar…" oninput="filterTable('guias')"/>
+      <select id="searchcol-guias" onchange="filterTable('guias')"></select>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl-guias">
+        <thead id="thead-guias"></thead>
+        <tbody id="tbody-guias"><tr><td class="empty"><span class="spinner"></span>Cargando…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 2: MUESTRAS -->
+  <div id="panel-muestras" class="panel hidden">
+    <div class="panel-header">
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <span class="panel-title">Muestras</span>
+        <span class="panel-badge" id="badge-muestras">—</span>
+      </div>
+      <button class="btn btn-sm" onclick="volverGuias()">← Volver</button>
+    </div>
+    <div class="search-bar">
+      <input id="search-muestras" placeholder="Buscar…" oninput="filterTable('muestras')"/>
+      <select id="searchcol-muestras" onchange="filterTable('muestras')"></select>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl-muestras">
+        <thead id="thead-muestras"></thead>
+        <tbody id="tbody-muestras"><tr><td class="empty">Selecciona una guía</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 3: ENSAYOS -->
+  <div id="panel-ensayos" class="panel hidden">
+    <div class="panel-header">
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <span class="panel-title">Ensayos</span>
+        <span class="panel-badge" id="badge-ensayos">—</span>
+      </div>
+      <button class="btn btn-sm" onclick="volverMuestras()">← Volver</button>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary btn-sm" onclick="abrirModalEnsayo(null)">+ Agregar ensayo</button>
+      <div class="estado-dropdown">
+        <button class="btn btn-sm estado-btn" onclick="toggleEstadoMenu()" id="btn-cambiar-estado" disabled>Cambiar estado ▾</button>
+        <div class="estado-menu" id="estado-menu">
+          <div class="estado-opt" onclick="cambiarEstados('Cuarteo')">Cuarteo</div>
+          <div class="estado-opt" onclick="cambiarEstados('Laboratorio')">Laboratorio</div>
+          <div class="estado-opt" onclick="cambiarEstados('Informes')">Informes</div>
+          <div class="estado-opt" onclick="cambiarEstados('Terminado')">Terminado</div>
+          <div class="estado-opt" onclick="cambiarEstados('Cancelado')">Cancelado</div>
+        </div>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input id="search-ensayos" placeholder="Buscar…" oninput="filterTable('ensayos')"/>
+      <select id="searchcol-ensayos" onchange="filterTable('ensayos')"></select>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl-ensayos">
+        <thead id="thead-ensayos"></thead>
+        <tbody id="tbody-ensayos"><tr><td class="empty">Selecciona muestras</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- DICOP / DICAM coming soon -->
+<div id="page-dicop" class="coming-soon">
+  <span>🔬</span>
+  <h2>DICOP Destructivo</h2>
+  <p>Disponible próximamente</p>
+</div>
+<div id="page-dicam" class="coming-soon">
+  <span>🧪</span>
+  <h2>DICAM</h2>
+  <p>Disponible próximamente</p>
+</div>
+
+<!-- ── MODAL ENSAYO ─────────────────────────────────────────── -->
+<div class="overlay" id="modal-overlay" onclick="cerrarModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modal-title">Agregar Ensayo</div>
+    <input type="hidden" id="edit-ensayo-id"/>
+
+    <div class="form-row">
+      <label>Ensayo / Ref-Int</label>
+      <div class="autocomplete-wrap">
+        <input id="inp-ensayo" placeholder="Buscar ensayo…" autocomplete="off" oninput="buscarEnsayo(this.value)"/>
+        <div class="ac-dropdown" id="ac-dropdown" style="display:none"></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Ref / Int</label>
+      <input id="inp-refint" readonly placeholder="Se llena al seleccionar ensayo"/>
+    </div>
+    <div class="form-row">
+      <label>Observación</label>
+      <input id="inp-obs" readonly placeholder="Se llena al seleccionar ensayo"/>
+    </div>
+    <div class="form-row">
+      <label>Cantidad</label>
+      <input id="inp-cantidad" type="number" min="1" step="1" value="1"/>
+    </div>
+    <div class="form-row">
+      <label>Estado</label>
+      <input value="Ingeniería" readonly/>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="cerrarModalBtn()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEnsayo()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+const S = {
+  guias: [], muestras: [], ensayos: [],
+  nombreEnsayos: [],
+  guiaSeleccionada: null,
+  muestrasSeleccionadas: [],   // array de campo23
+  ensayosSeleccionados: [],    // array de ID Ensayo
+  colsGuias: [], colsMuestras: [], colsEnsayos: [],
+  editingEnsayoId: null
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  NAVEGACIÓN
+// ═══════════════════════════════════════════════════════════════
+function setPage(page) {
+  document.querySelectorAll('.page,.coming-soon').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach((el,i) => {
+    el.classList.toggle('active', ['dipag','dicop','dicam'][i] === page);
+  });
+  const target = document.getElementById('page-' + page) ||
+                 document.getElementById('page-' + page.replace(' ',''));
+  if (target) target.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PANEL HELPERS
+// ═══════════════════════════════════════════════════════════════
+function setPanels(g, m, e) {
+  // g/m/e: 'expanded' | 'collapsed' | 'hidden'
+  const pg = document.getElementById('panel-guias');
+  const pm = document.getElementById('panel-muestras');
+  const pe = document.getElementById('panel-ensayos');
+  [pg, pm, pe].forEach(p => p.className = 'panel');
+  pg.classList.add(g); pm.classList.add(m); pe.classList.add(e);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════════
+function toast(msg, tipo='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `show ${tipo}`;
+  setTimeout(() => t.className='', 2800);
+}
+
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ═══════════════════════════════════════════════════════════════
+//  BADGE ESTADOS
+// ═══════════════════════════════════════════════════════════════
+const ESTADO_CLASS = {
+  'Ingeniería':'badge-ingenieria','Cuarteo':'badge-cuarteo',
+  'Laboratorio':'badge-laboratorio','Informes':'badge-informes',
+  'Terminado':'badge-terminado','Cancelado':'badge-cancelado'
+};
+function estadoBadge(e){
+  return `<span class="badge ${ESTADO_CLASS[e]||'badge-ingenieria'}">${esc(e)}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SEARCH / FILTER
+// ═══════════════════════════════════════════════════════════════
+function initSearchCols(key, cols) {
+  const sel = document.getElementById('searchcol-' + key);
+  sel.innerHTML = cols.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+}
+
+function filterTable(key) {
+  const query = document.getElementById('search-' + key).value.toLowerCase().trim();
+  const col   = document.getElementById('searchcol-' + key).value;
+  const tbody = document.getElementById('tbody-' + key);
+  tbody.querySelectorAll('tr[data-row]').forEach(tr => {
+    const val = (tr.dataset[col] || '').toLowerCase();
+    tr.style.display = (!query || val.includes(query)) ? '' : 'none';
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECCIÓN 1 — GUIAS
+// ═══════════════════════════════════════════════════════════════
+async function cargarGuias() {
+  const res  = await fetch('/api/guias');
+  const data = await res.json();
+  if (!data.ok) { toast('Error cargando guías: ' + data.error,'err'); return; }
+
+  S.guias = data.data;
+  const cols = S.guias.length ? Object.keys(S.guias[0]) : [];
+  S.colsGuias = cols;
+
+  document.getElementById('badge-guias').textContent = S.guias.length;
+  document.getElementById('thead-guias').innerHTML =
+    '<tr>' + cols.map(c=>`<th>${esc(c)}</th>`).join('') + '</tr>';
+
+  renderGuias(S.guias);
+  initSearchCols('guias', cols);
+}
+
+function renderGuias(rows) {
+  const tbody = document.getElementById('tbody-guias');
+  if (!rows.length) { tbody.innerHTML='<tr><td class="empty">Sin resultados</td></tr>'; return; }
+  tbody.innerHTML = rows.map(r => {
+    const dAttrs = Object.entries(r).map(([k,v])=>`data-${k}="${esc(String(v))}"`).join(' ');
+    const cells  = S.colsGuias.map(c => {
+      if (c==='guiaconf') return `<td class="col-highlight">${esc(r[c])}</td>`;
+      return `<td>${esc(r[c])}</td>`;
+    }).join('');
+    return `<tr class="clickable" data-row="1" ${dAttrs} onclick="seleccionarGuia('${esc(r.guiaconf)}')">${cells}</tr>`;
+  }).join('');
+}
+
+async function seleccionarGuia(guiaconf) {
+  S.guiaSeleccionada = guiaconf;
+  S.muestrasSeleccionadas = [];
+  S.ensayosSeleccionados  = [];
+
+  // Colapsar guías — solo muestra guiaconf
+  setPanels('collapsed','expanded','hidden');
+  renderGuiasColapsado(guiaconf);
+
+  // Cargar muestras
+  document.getElementById('tbody-muestras').innerHTML =
+    '<tr><td class="empty"><span class="spinner"></span>Cargando…</td></tr>';
+
+  const res  = await fetch(`/api/muestras/${encodeURIComponent(guiaconf)}`);
+  const data = await res.json();
+  if (!data.ok) { toast('Error cargando muestras','err'); return; }
+
+  S.muestras = data.data;
+  const cols = S.muestras.length ? Object.keys(S.muestras[0]) : [];
+  S.colsMuestras = cols;
+
+  document.getElementById('badge-muestras').textContent = S.muestras.length;
+  document.getElementById('thead-muestras').innerHTML =
+    '<tr><th style="width:32px"><input type="checkbox" id="chk-all-muestras" onchange="selAllMuestras(this)"/></th>' +
+    cols.map(c=>`<th>${esc(c)}</th>`).join('') + '</tr>';
+
+  renderMuestras(S.muestras);
+  initSearchCols('muestras', cols);
+}
+
+function renderGuiasColapsado(guiaconf) {
+  const tbody = document.getElementById('tbody-guias');
+  const r = S.guias.find(g => g.guiaconf === guiaconf);
+  if (!r) return;
+  tbody.innerHTML = `<tr class="selected"><td class="col-highlight">${esc(r.guiaconf)}</td></tr>`;
+  document.getElementById('thead-guias').innerHTML = '<tr><th>Guía</th></tr>';
+}
+
+function volverGuias() {
+  S.guiaSeleccionada = null;
+  S.muestrasSeleccionadas = [];
+  setPanels('expanded','hidden','hidden');
+  document.getElementById('thead-guias').innerHTML =
+    '<tr>' + S.colsGuias.map(c=>`<th>${esc(c)}</th>`).join('') + '</tr>';
+  renderGuias(S.guias);
+  initSearchCols('guias', S.colsGuias);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECCIÓN 2 — MUESTRAS
+// ═══════════════════════════════════════════════════════════════
+function renderMuestras(rows) {
+  const tbody = document.getElementById('tbody-muestras');
+  if (!rows.length) { tbody.innerHTML='<tr><td class="empty" colspan="99">Sin muestras para esta guía</td></tr>'; return; }
+  tbody.innerHTML = rows.map(r => {
+    const dAttrs = Object.entries(r).map(([k,v])=>`data-${k}="${esc(String(v))}"`).join(' ');
+    const cells  = S.colsMuestras.map(c => {
+      if (c==='campo23') return `<td class="col-highlight">${esc(r[c])}</td>`;
+      return `<td>${esc(r[c])}</td>`;
+    }).join('');
+    return `<tr data-row="1" data-campo23="${esc(r.campo23)}" ${dAttrs}>
+      <td><input type="checkbox" class="chk-muestra" value="${esc(r.campo23)}" onchange="toggleMuestra(this)"/></td>
+      ${cells}
+    </tr>`;
+  }).join('');
+}
+
+function selAllMuestras(chk) {
+  document.querySelectorAll('.chk-muestra').forEach(c => {
+    c.checked = chk.checked;
+    const val = c.value;
+    if (chk.checked && !S.muestrasSeleccionadas.includes(val)) S.muestrasSeleccionadas.push(val);
+  });
+  if (!chk.checked) S.muestrasSeleccionadas = [];
+  verificarSelMuestras();
+}
+
+function toggleMuestra(chk) {
+  if (chk.checked) {
+    if (!S.muestrasSeleccionadas.includes(chk.value)) S.muestrasSeleccionadas.push(chk.value);
+  } else {
+    S.muestrasSeleccionadas = S.muestrasSeleccionadas.filter(v => v !== chk.value);
+  }
+  verificarSelMuestras();
+}
+
+async function verificarSelMuestras() {
+  if (S.muestrasSeleccionadas.length === 0) {
+    // Volver a expandido si no hay selección
+    if (document.getElementById('panel-ensayos').classList.contains('expanded')) {
+      setPanels('collapsed','expanded','hidden');
+    }
+    return;
+  }
+
+  // Colapsar muestras y expandir ensayos
+  setPanels('collapsed','collapsed','expanded');
+  renderMuestrasColapsado();
+  await cargarEnsayos();
+}
+
+function renderMuestrasColapsado() {
+  const thead = document.getElementById('thead-muestras');
+  const tbody = document.getElementById('tbody-muestras');
+  thead.innerHTML = '<tr><th>Muestra (campo23)</th></tr>';
+  tbody.innerHTML = S.muestrasSeleccionadas.map(m =>
+    `<tr class="selected"><td class="col-highlight">${esc(m)}</td></tr>`
+  ).join('');
+}
+
+function volverMuestras() {
+  S.ensayosSeleccionados = [];
+  setPanels('collapsed','expanded','hidden');
+  // Restaurar tabla muestras
+  document.getElementById('thead-muestras').innerHTML =
+    '<tr><th style="width:32px"><input type="checkbox" id="chk-all-muestras" onchange="selAllMuestras(this)"/></th>' +
+    S.colsMuestras.map(c=>`<th>${esc(c)}</th>`).join('') + '</tr>';
+  renderMuestras(S.muestras);
+  // Restaurar checks
+  S.muestrasSeleccionadas = [];
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECCIÓN 3 — ENSAYOS
+// ═══════════════════════════════════════════════════════════════
+async function cargarEnsayos() {
+  document.getElementById('tbody-ensayos').innerHTML =
+    '<tr><td class="empty" colspan="99"><span class="spinner"></span>Cargando…</td></tr>';
+
+  const param = S.muestrasSeleccionadas.join(',');
+  const res   = await fetch(`/api/ensayos?muestras=${encodeURIComponent(param)}`);
+  const data  = await res.json();
+  if (!data.ok) { toast('Error cargando ensayos','err'); return; }
+
+  S.ensayos = data.data;
+  S.ensayosSeleccionados = [];
+  const cols = S.ensayos.length ? Object.keys(S.ensayos[0]) : ['ID Ensayo','ID Muestra','Ensayo','Observación','Ref/Int','Cantidad','Guia','Estado'];
+  S.colsEnsayos = cols;
+
+  document.getElementById('badge-ensayos').textContent = S.ensayos.length;
+  document.getElementById('thead-ensayos').innerHTML =
+    '<tr><th style="width:32px"><input type="checkbox" id="chk-all-ensayos" onchange="selAllEnsayos(this)"/></th>' +
+    cols.map(c=>`<th>${esc(c)}</th>`).join('') +
+    '<th style="width:60px">Acción</th></tr>';
+
+  renderEnsayos(S.ensayos);
+  initSearchCols('ensayos', cols);
+}
+
+function renderEnsayos(rows) {
+  const tbody = document.getElementById('tbody-ensayos');
+  if (!rows.length) {
+    tbody.innerHTML='<tr><td class="empty" colspan="99">Sin ensayos para las muestras seleccionadas</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const id   = r['ID Ensayo'];
+    const est  = r['Estado'] || 'Ingeniería';
+    const editable = est !== 'Terminado' && est !== 'Cancelado';
+    const dAttrs = Object.entries(r).map(([k,v])=>`data-${k}="${esc(String(v))}"`).join(' ');
+    const cells  = S.colsEnsayos.map(c => {
+      if (c==='Estado') return `<td>${estadoBadge(est)}</td>`;
+      return `<td>${esc(r[c])}</td>`;
+    }).join('');
+    const accion = editable
+      ? `<td><button class="btn btn-sm" onclick="abrirModalEnsayo(${id})">Editar</button></td>`
+      : `<td></td>`;
+    return `<tr data-row="1" data-id="${id}" ${dAttrs} id="erow-${id}">
+      <td><input type="checkbox" class="chk-ensayo" value="${id}" onchange="toggleEnsayo(this)"/></td>
+      ${cells}${accion}
+    </tr>`;
+  }).join('');
+}
+
+function selAllEnsayos(chk) {
+  document.querySelectorAll('.chk-ensayo').forEach(c => {
+    c.checked = chk.checked;
+    const v = parseInt(c.value);
+    if (chk.checked && !S.ensayosSeleccionados.includes(v)) S.ensayosSeleccionados.push(v);
+  });
+  if (!chk.checked) S.ensayosSeleccionados = [];
+  actualizarBtnEstado();
+}
+
+function toggleEnsayo(chk) {
+  const v = parseInt(chk.value);
+  if (chk.checked) { if (!S.ensayosSeleccionados.includes(v)) S.ensayosSeleccionados.push(v); }
+  else S.ensayosSeleccionados = S.ensayosSeleccionados.filter(x => x !== v);
+  actualizarBtnEstado();
+}
+
+function actualizarBtnEstado() {
+  document.getElementById('btn-cambiar-estado').disabled = S.ensayosSeleccionados.length === 0;
+}
+
+function toggleEstadoMenu() {
+  document.getElementById('estado-menu').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.estado-dropdown')) document.getElementById('estado-menu').classList.remove('open');
+});
+
+async function cambiarEstados(nuevoEstado) {
+  document.getElementById('estado-menu').classList.remove('open');
+  if (!S.ensayosSeleccionados.length) return;
+
+  const res  = await fetch('/api/ensayos/estado', {
+    method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ ids: S.ensayosSeleccionados, estado: nuevoEstado })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    toast(`Estado actualizado a "${nuevoEstado}" (${data.actualizados} ensayos)`);
+    await cargarEnsayos();
+  } else {
+    toast('Error: ' + data.error,'err');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  MODAL ENSAYO
+// ═══════════════════════════════════════════════════════════════
+async function cargarNombreEnsayos() {
+  if (S.nombreEnsayos.length) return;
+  const res  = await fetch('/api/nombre_ensayos');
+  const data = await res.json();
+  if (data.ok) S.nombreEnsayos = data.data;
+}
+
+function abrirModalEnsayo(ensayoId) {
+  S.editingEnsayoId = ensayoId;
+  document.getElementById('modal-title').textContent = ensayoId ? 'Editar Ensayo' : 'Agregar Ensayo';
+  document.getElementById('edit-ensayo-id').value   = ensayoId || '';
+  document.getElementById('inp-cantidad').value     = 1;
+
+  if (ensayoId) {
+    // Cargar datos existentes
+    const r = S.ensayos.find(e => e['ID Ensayo'] == ensayoId);
+    if (r) {
+      document.getElementById('inp-ensayo').value   = r['Ensayo'] || '';
+      document.getElementById('inp-refint').value   = r['Ref/Int'] || '';
+      document.getElementById('inp-obs').value      = r['Observación'] || '';
+      document.getElementById('inp-cantidad').value = r['Cantidad'] || 1;
+    }
+  } else {
+    document.getElementById('inp-ensayo').value  = '';
+    document.getElementById('inp-refint').value  = '';
+    document.getElementById('inp-obs').value     = '';
+  }
+
+  document.getElementById('ac-dropdown').style.display = 'none';
+  document.getElementById('modal-overlay').classList.add('open');
+  cargarNombreEnsayos();
+}
+
+function cerrarModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+function cerrarModalBtn() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function buscarEnsayo(query) {
+  const dd = document.getElementById('ac-dropdown');
+  if (!query.trim()) { dd.style.display='none'; return; }
+  const q = query.toLowerCase();
+  const matches = S.nombreEnsayos.filter(e =>
+    (e.name_template||'').toLowerCase().includes(q) ||
+    (e.default_code||'').toLowerCase().includes(q)
+  ).slice(0, 20);
+
+  if (!matches.length) { dd.style.display='none'; return; }
+  dd.innerHTML = matches.map(e =>
+    `<div class="ac-item" onclick="selEnsayo(${JSON.stringify(e).replace(/"/g,'&quot;')})">
+      ${esc(e.name_template)}
+      <small>${esc(e.default_code)}</small>
+    </div>`
+  ).join('');
+  dd.style.display = 'block';
+}
+
+function selEnsayo(e) {
+  document.getElementById('inp-ensayo').value = e.name_template || '';
+  document.getElementById('inp-refint').value = e.default_code  || '';
+  document.getElementById('inp-obs').value    = e.obseny        || '';
+  document.getElementById('ac-dropdown').style.display = 'none';
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.autocomplete-wrap')) {
+    document.getElementById('ac-dropdown').style.display = 'none';
+  }
+});
+
+async function guardarEnsayo() {
+  const ensayo   = document.getElementById('inp-ensayo').value.trim();
+  const refint   = document.getElementById('inp-refint').value.trim();
+  const obs      = document.getElementById('inp-obs').value.trim();
+  const cantidad = parseInt(document.getElementById('inp-cantidad').value) || 1;
+
+  if (!ensayo) { toast('Selecciona un ensayo del catálogo','err'); return; }
+
+  if (S.editingEnsayoId) {
+    // EDITAR
+    const res  = await fetch(`/api/ensayos/${S.editingEnsayoId}`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ ensayo, ref_int: refint, observacion: obs, cantidad })
+    });
+    const data = await res.json();
+    if (data.ok) { toast('Ensayo actualizado'); cerrarModalBtn(); await cargarEnsayos(); }
+    else toast('Error: ' + data.error,'err');
+  } else {
+    // CREAR para todas las muestras seleccionadas
+    const res  = await fetch('/api/ensayos', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        muestras: S.muestrasSeleccionadas,
+        guia: S.guiaSeleccionada,
+        ensayo, ref_int: refint, observacion: obs, cantidad
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      toast(`${data.creados} ensayo(s) creados`);
+      cerrarModalBtn();
+      await cargarEnsayos();
+    } else toast('Error: ' + data.error,'err');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+cargarGuias();
+</script>
+</body>
+</html>
